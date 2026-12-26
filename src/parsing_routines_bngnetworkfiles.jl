@@ -631,12 +631,10 @@ function loadrxnetwork(
     verbose && print("Creating variables...")
     n_species = length(shortsymstoids)
     idstovars = Vector{Any}(undef, n_species)
-    idstoshortsyms = Vector{Symbol}(undef, n_species)
     dynamic_specs = Any[]
     constant_specs = Any[]
 
     for (shortsym, sid) in shortsymstoids
-        idstoshortsyms[sid] = shortsym
         if isfixed[sid]
             var = only(@parameters $shortsym [isconstantspecies = true])
             idstovars[sid] = var
