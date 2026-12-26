@@ -46,8 +46,6 @@ true
 abstract type NetworkFileFormat end
 @public NetworkFileFormat
 
-# exported data types
-#struct RSSANetwork <: NetworkFileFormat end
 """
     BNGNetwork()
 
