@@ -10,4 +10,8 @@ using ReactionNetworkImporters, Test
     )
     complex_system = loadrxnetwork(complex_network; name = :precompile_complex_matrix)
     @test nameof(complex_system) == :precompile_complex_matrix
+
+    bng_file = joinpath(@__DIR__, "..", "data", "nullrxs", "birth-death.net")
+    bng_system = loadrxnetwork(BNGNetwork(), bng_file; verbose = false, name = :precompile_bng)
+    @test nameof(bng_system) == :precompile_bng
 end
