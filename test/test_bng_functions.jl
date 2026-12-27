@@ -273,6 +273,44 @@ end
     rm(tmpfile)
 end
 
+@testset "Elementary rates with repeated expressions" begin
+    function import_with_rates(rate, reaction_lines)
+        net = """
+        begin parameters
+        end parameters
+        begin species
+            1 A() 10
+            2 B() 0
+        end species
+        begin functions
+            1 f() $rate
+        end functions
+        begin reactions
+        $reaction_lines
+        end reactions
+        """
+        return mktemp() do path, io
+            write(io, net)
+            close(io)
+            loadrxnetwork(BNGNetwork(), path; verbose = false)
+        end
+    end
+
+    reaction_lines = """
+        1 1 2 f
+        2 1,1 2 f
+        3 2,2 1 f
+        4 2 1 f
+        5 0 1 f
+        6 1,2 2 f
+    """
+    @test [rx.rate for rx in reactions(import_with_rates(3, reaction_lines))] == [3, 6, 6, 3, 3, 3]
+    @test [rx.rate for rx in reactions(import_with_rates(7, reaction_lines))] == [7, 14, 14, 7, 7, 7]
+    @test isempty(reactions(import_with_rates(3, "")))
+    @test_throws AssertionError import_with_rates(3, "1 0,1 2 f")
+    @test_throws ErrorException import_with_rates(3, "1 0,1 2 unsupported()")
+end
+
 @testset "Typed rate errors and edge cases" begin
     # MM error
     mm_net = """
