@@ -391,6 +391,7 @@ function parse_reactions!(
     (start_idx, end_idx) = boundaries[REACTIONS_BLOCK_START]
 
     cntdict = Dict{Int, Int}()
+    rate_cache = Dict{Tuple{SubString{String}, Int}, Any}()
     rxs = Reaction[]
 
     for idx in start_idx:(end_idx - 1)
@@ -402,16 +403,22 @@ function parse_reactions!(
 
         # ── determine rate expression ──
         rate_token = vals[4]
-        if rate_token in TYPED_RATE_KEYWORDS
+        typed_rate = rate_token in TYPED_RATE_KEYWORDS
+        if typed_rate
             rate = _parse_typed_rate(
                 rate_token, vals, reactantids,
                 idstovars, cntdict, bindings;
                 extra_bindings
             )
         else
-            # ordinary elementary rate expression
-            rateexpr = parse_bng_expr(rate_token)
-            rate = eval_bng_expr(bindings, rateexpr; extra_bindings)
+            unscaled_key = (rate_token, 0)
+            if haskey(rate_cache, unscaled_key)
+                rate = rate_cache[unscaled_key]
+            else
+                rateexpr = parse_bng_expr(rate_token)
+                rate = eval_bng_expr(bindings, rateexpr; extra_bindings)
+                rate_cache[unscaled_key] = rate
+            end
         end
 
         # ── validate null species (id 0 must be the sole entry if present) ──
@@ -428,7 +435,19 @@ function parse_reactions!(
             (rid > 0) && (cntdict[rid] = get(cntdict, rid, 0) + 1)
         end
         scalefactor = isempty(cntdict) ? 0 : prod(factorial, values(cntdict))
-        (!iszero(scalefactor)) && (rate = simplify(scalefactor * rate))
+        if !iszero(scalefactor)
+            if typed_rate
+                rate = simplify(scalefactor * rate)
+            else
+                scaled_key = (rate_token, scalefactor)
+                if haskey(rate_cache, scaled_key)
+                    rate = rate_cache[scaled_key]
+                else
+                    rate = simplify(scalefactor * rate)
+                    rate_cache[scaled_key] = rate
+                end
+            end
+        end
 
         rspecs = Vector{Any}(undef, length(cntdict))
         rstoich = Vector{Int}(undef, length(cntdict))
