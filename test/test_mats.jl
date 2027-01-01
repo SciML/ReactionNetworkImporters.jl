@@ -1,5 +1,4 @@
 using Catalyst, ReactionNetworkImporters, SparseArrays
-using ModelingToolkitBase: nameof
 
 # version giving parameters and rates
 rs = @reaction_network rs1 begin
